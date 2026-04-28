@@ -1,0 +1,177 @@
+
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+ 
+}
+
+// ---------- MODELS ----------
+
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String?
+  role      Role     @default(GUEST)
+
+  // Link staff/admin to a hotel
+  hotelId   Int?
+  hotel     Hotel?   @relation(fields: [hotelId], references: [id])
+
+  bookings  Booking[]
+
+  createdAt DateTime @default(now())
+}
+
+model Hotel {
+  id        Int      @id @default(autoincrement())
+  name      String
+  location  String
+
+  rooms     Room[]
+  staff     User[]
+
+  createdAt DateTime @default(now())
+}
+
+model Room {
+  id        Int        @id @default(autoincrement())
+  hotelId   Int
+  hotel     Hotel      @relation(fields: [hotelId], references: [id])
+
+  number    String
+  price     Float
+  type      RoomType
+
+  status    RoomStatus @default(AVAILABLE)
+
+  bookings  Booking[]
+}
+
+model Booking {
+  id          Int      @id @default(autoincrement())
+
+  userId      Int
+  roomId      Int
+
+  user        User     @relation(fields: [userId], references: [id])
+  room        Room     @relation(fields: [roomId], references: [id])
+
+  checkIn     DateTime
+  checkOut    DateTime
+
+  totalPrice  Float    @default(0)
+
+  status      BookingStatus @default(PENDING)
+
+  payment     Payment?
+
+  createdAt   DateTime @default(now())
+}
+
+model Payment {
+  id             Int      @id @default(autoincrement())
+
+  bookingId      Int      @unique
+  booking        Booking  @relation(fields: [bookingId], references: [id])
+
+  amount         Float
+  currency       String   @default("GHS")
+
+  status         PaymentStatus
+  method         String?
+
+  paymentRef     String   @unique
+
+  refundedAmount Float    @default(0)
+  refundStatus   RefundStatus @default(NONE)
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  refunds        Refund[]
+}
+
+model Refund {
+  id         Int      @id @default(autoincrement())
+
+  paymentId  Int
+  payment    Payment  @relation(fields: [paymentId], references: [id])
+
+  amount     Float
+  reason     String?
+
+  status     RefundStatusState @default(PENDING)
+
+  createdAt  DateTime @default(now())
+}
+
+// ---------- PERMISSIONS SYSTEM ----------
+
+model Permission {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+
+  roles RolePermission[]
+}
+
+model RolePermission {
+  id           Int         @id @default(autoincrement())
+  role         Role
+  permissionId Int
+  permission   Permission  @relation(fields: [permissionId], references: [id])
+}
+
+// ---------- ENUMS ----------
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  RECEPTIONIST
+  HOUSEKEEPING
+  STAFF
+  GUEST
+}
+
+enum RoomType {
+  SINGLE
+  DOUBLE
+  SUITE
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum RefundStatus {
+  NONE
+  PARTIAL
+  FULL
+}
+
+enum RefundStatusState {
+  PENDING
+  SUCCESS
+  FAILED
+}
