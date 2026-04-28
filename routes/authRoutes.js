@@ -9,6 +9,7 @@ import {register,
     forgetPassword,
     resetPassword,
     refreshToken }from "../controllers/authController.js"
+// import { verifyToken } from "../middlewares/authMiddleware.js"
 const authRouter = Router()
 
 authRouter.post("/register",register)
